@@ -26,7 +26,7 @@ function main() {
   if (!app.isPackaged) app.setPath('userData', process.env.MU_DATA || path.join(__dirname, 'dev-data'));
   const DB = require('./lib/store')(app.getPath('userData'));
   const stateFile = path.join(app.getPath('userData'), 'window.json');
-  let win, inv = null, apps = [], left = null, stopWait = false, busy = false, tr = null;
+  let win, inv = null, apps = [], left = null, stopWait = false, busy = false, tr = null, dev = null;
 
   function createWindow() {
     let st = {}; try { st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { /* lần đầu mở */ }
@@ -43,6 +43,7 @@ function main() {
       if (busy) { e.preventDefault(); return; }   // đang xoá dở thì không cho tắt
       try { fs.writeFileSync(stateFile, JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() })); } catch { /* không lưu được thì thôi */ }
     });
+    if (!app.isPackaged) dev = require('./dev').attach(win);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.loadFile(path.join(__dirname, 'app', 'index.html'));
@@ -145,7 +146,8 @@ function main() {
   handle('setSetting', (k, v) => DB.setSetting(k, v));
 
   if (!app.requestSingleInstanceLock()) return app.quit();
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  if (!app.isPackaged && process.argv.includes('--quit')) return app.quit();   // không có bản DEV nào đang mở
+  app.on('second-instance', (_, argv) => { if (dev && argv.includes('--quit')) return dev.quit(); if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.setAppUserModelId('com.mondiro.muninstall');
   app.whenReady().then(() => { Menu.setApplicationMenu(null); try { DB.purge(); } catch { /* lần đầu mở */ } createWindow(); });
   app.on('window-all-closed', () => app.quit());

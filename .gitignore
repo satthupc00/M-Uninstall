@@ -2,3 +2,5 @@ node_modules/
 dist/
 dev-data/
 .mutest/
+test-out/
+__pycache__/

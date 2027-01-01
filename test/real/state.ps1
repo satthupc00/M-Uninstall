@@ -1,0 +1,3 @@
+$p=@("$env:LOCALAPPDATA\Programs\MU Test App","$env:APPDATA\MU Test App\sub\set.txt","$env:APPDATA\Microsoft\Windows\Start Menu\Programs\MU Test App","$env:ProgramFiles\MU Test App\data.bin",'HKCU:\Software\MU Test App\Sub','HKLM:\SOFTWARE\MU Test App','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MUTestApp')
+$r=@($p|%{[int](Test-Path $_)}); $r+=[int]($null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'MU Test App'); $r+=[int]($null -ne (Get-ScheduledTask 'MU Test App Updater' -ErrorAction SilentlyContinue))
+$r+=[int](Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MUTestSvc'); '{0}  (app,appdata,startmenu,progfiles,hkcu,hklm,uninstall,run,task,svc)' -f ($r -join '')

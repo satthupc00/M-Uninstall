@@ -338,6 +338,7 @@ const day = d => d ? d.split('-').reverse().join('/') : 'Không rõ';
 if (/Electron/.test(navigator.userAgent)) document.documentElement.classList.add('electron');
 
 const S = {
+  ver: '1.0.0',
   apps: MU ? [] : DEMO.apps.slice(), history: MU ? [] : DEMO.history.slice(), loading: !!MU, error: '',
   view: 'all', q: '', sort: 'name', sel: null, picked: new Set(),
   set: { bin: true, reg: true, keep: '30', logMb: MU ? 0 : 4.2 },
@@ -605,15 +606,32 @@ async function openSettings() {
     <div class="line"><span>Đang dùng ${size(t.logMb) || '0 MB'} trên tối đa 100 MB</span><button class="btn" data-act="wipe" ${t.logMb ? '' : 'disabled'} title="Xoá hết bản ghi theo dõi, không ảnh hưởng app đã cài">Xoá hết</button></div>
     <div class="prog" style="margin:4px 0 0"><i style="transform:scaleX(${t.logMb / 100})"></i></div>
     <h3>Khác</h3><button class="btn" data-act="keys" title="Xem danh sách phím tắt">${ico('i-key')}Phím tắt</button>
-    <h3>Phiên bản</h3><div class="line"><span>M Uninstall 0.1.0</span><button class="btn" data-act="update">${ico('i-refresh')}Kiểm tra cập nhật</button></div></div>`, '', { small: true });
+    <h3>Phiên bản</h3><div class="line"><span>M Uninstall ${S.ver}</span><button class="btn" data-act="update">${ico('i-refresh')}Kiểm tra cập nhật</button></div></div>`, '', { small: true });
 }
 function openKeys() {
   const k = [['Ctrl + F', 'Tìm app'], ['Ctrl + O', 'Cài app có theo dõi'], ['Ctrl + ,', 'Mở Cài đặt'], ['↑ ↓ ← →', 'Chuyển app trong danh sách'], ['Space', 'Tick chọn app'], ['Delete', 'Gỡ app đang chọn'], ...(MU ? [['F5', 'Đọc lại danh sách']] : []), ['Esc', 'Đóng hộp thoại hoặc bỏ chọn']];
   dialog('Phím tắt', `<div class="keys">${k.map(([a, b]) => `<span><kbd>${a}</kbd></span><span>${b}</span>`).join('')}</div>`, '', { small: true, back: 'settings' });
 }
+async function realUpdate(b) {
+  b.classList.remove('ok'); b.classList.add('busy');
+  try {
+    const r = await MU.updCheck();
+    if (r.dev) return toast('Bản DEV không tự cập nhật');
+    b.classList.add('ok');
+    if (!r.fresh) { b.title = 'Kiểm tra cập nhật · Đã là bản mới nhất'; $('#latest').innerHTML = '<span class="latest">latest</span>'; return toast('Đã là bản mới nhất'); }
+    b.title = `Có bản mới v${r.version}`;
+    dialog('Có bản mới', `<p style="margin:0">Đã có M Uninstall <b>v${esc(r.version)}</b>. App sẽ tự mở lại sau khi cập nhật.</p>`, `<span class="sum"></span><button class="btn" data-act="close">Để sau</button><button class="btn pri" data-act="updGet">Cập nhật</button>`, { small: true });
+  } catch { toast('Không kiểm tra được, hãy xem lại mạng'); }
+  finally { b.classList.remove('busy'); }
+}
+async function getUpdate() {
+  dialog('Đang cập nhật', '<div class="prog"><i style="transform:scaleX(0)"></i></div><p class="note" id="pct">Đang tải 0%</p>', '', { small: true, locked: true });
+  const t = setInterval(async () => { const p = await MU.updProgress(); if ($('#pct')) { $('.prog i').style.transform = `scaleX(${p / 100})`; $('#pct').textContent = `Đang tải ${Math.round(p)}%`; } }, 300);
+  try { await MU.updGet(); $('#pct').textContent = 'Đang cài, app sẽ tự mở lại'; } catch { fail('Không tải được bản mới', 'Hãy xem lại mạng rồi thử lại.'); } finally { clearInterval(t); }
+}
 function checkUpdate() {
-  if (MU) return toast('Bản thử này chưa phát hành nên chưa có gì để cập nhật');
   const b = $('#btnUpdate'); if (b.classList.contains('busy')) return;
+  if (MU) return realUpdate(b);
   b.classList.remove('ok'); b.classList.add('busy');
   setTimeout(() => { b.classList.remove('busy'); b.classList.add('ok'); b.title = 'Kiểm tra cập nhật · Đã là bản mới nhất'; $('#latest').innerHTML = '<span class="latest">latest</span>'; toast('Đã là bản mới nhất'); }, 900);
 }
@@ -628,7 +646,7 @@ function pick(id) {
 }
 const unpick = () => { S.picked.clear(); $$('.row input').forEach(c => c.checked = false); drawFoot(); };
 const ACT = {
-  close: closeDlg, settings: openSettings, keys: openKeys, update: checkUpdate, unpick,
+  close: closeDlg, updGet: getUpdate, settings: openSettings, keys: openKeys, update: checkUpdate, unpick,
   deep: () => askRemove([S.sel]), normal: () => askRemove([S.sel], 'normal'), multi: () => askRemove([...S.picked]), multiNormal: () => askRemove([...S.picked], 'normal'), track: openTrack,
   folder: async () => { if (!MU) toast('Bản thật sẽ mở thư mục của app'); else if (!await MU.folder(S.sel)) toast('Không mở được thư mục'); }, reload: load, start: startRemove, pick: async () => { if (!MU) return runTrack('SampleApp-Setup.exe'); const f = await MU.trackPick(); if (f) realTrack(f); },
   trackDone: () => MU.trackDone(), trackCancel: () => { MU.trackCancel(); lock = false; closeDlg(); },
@@ -710,7 +728,7 @@ function paint(a) {
   const old = $(`.row[data-id="${a.id}"] .ic`); if (old) old.outerHTML = tile(a);
   if (a.id === S.sel && !S.picked.size) drawDetail();
 }
-if (MU) { $('#demo').textContent = ''; MU.settings().then(v => Object.assign(S.set, v)); MU.history().then(h => { S.history = h; drawSide(); if (S.view === 'history') drawList(); }); load(); }
+if (MU) { $('#demo').textContent = ''; MU.version().then(v => { S.ver = v; }); MU.settings().then(v => Object.assign(S.set, v)); MU.history().then(h => { S.history = h; drawSide(); if (S.view === 'history') drawList(); }); load(); }
 else { S.sel = S.apps[0].id; draw(); }
 </script>
 </body>
