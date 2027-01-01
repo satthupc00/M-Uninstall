@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "date": "2027-01-01",
+  "new": [
+    "Danh sách mọi app trên máy, app mới cài có nền đỏ, lọc và sắp xếp nhanh",
+    "Gỡ sâu: chạy trình gỡ rồi tìm file, registry, shortcut và tác vụ chạy ngầm còn sót để dọn",
+    "Gỡ ép cho app đã mất trình gỡ",
+    "Gỡ nhiều app cùng lúc",
+    "Cài có theo dõi: ghi lại những gì app thêm vào máy để sau này gỡ sạch hơn",
+    "File vào Thùng rác, registry được sao lưu, khôi phục được trong Lịch sử gỡ"
+  ],
+  "improved": [],
+  "fixed": []
+}

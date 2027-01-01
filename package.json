@@ -1,0 +1,73 @@
+{
+  "name": "m-uninstall",
+  "productName": "M Uninstall",
+  "version": "1.0.0",
+  "description": "Quản lý cài và gỡ app cho Windows, gỡ sâu không để lại rác",
+  "author": "Mondiro",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "license": "UNLICENSED",
+  "repository": "https://github.com/satthupc00/M-Uninstall",
+  "homepage": "https://github.com/satthupc00/M-Uninstall",
+  "build": {
+    "appId": "com.mondiro.muninstall",
+    "productName": "M Uninstall",
+    "copyright": "Mondiro",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "app/**/*",
+      "build/icon.ico",
+      "package.json",
+      "!**/node_modules/**/*.{map,ts,md}"
+    ],
+    "asarUnpack": [
+      "lib/*.ps1"
+    ],
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "M-Uninstall-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "M Uninstall",
+      "uninstallDisplayName": "M Uninstall",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "satthupc00",
+      "repo": "M-Uninstall"
+    }
+  }
+}
